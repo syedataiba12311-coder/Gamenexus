@@ -1,0 +1,128 @@
+{
+  "games": [
+    {
+      "id": "cosmic-dodge",
+      "title": "Cosmic Dodge",
+      "description": "Navigate your spaceship through a dense asteroid field! Collect cosmic power-ups, dodge incoming meteorites, and survive for as long as possible in this neon-infused high-speed arcade game.",
+      "instructions": "Use Left / Right arrow keys or A / D to steer. Avoid the asteroids!",
+      "category": "Action",
+      "author": "GameNexus Team",
+      "thumbnailUrl": "/preloaded/cosmic-dodge/thumbnail.png",
+      "entryPath": "/preloaded/cosmic-dodge/index.html",
+      "createdAt": "2026-07-06T12:00:00.000Z",
+      "plays": 131,
+      "likes": 42,
+      "comments": [
+        {
+          "id": "1",
+          "author": "PixelMaster",
+          "text": "This game is extremely addictive! Love the particle effects.",
+          "createdAt": "2026-07-06T14:30:00.000Z"
+        },
+        {
+          "id": "2",
+          "author": "RetroFan",
+          "text": "Solid controls. Reminds me of old school arcade games.",
+          "createdAt": "2026-07-06T15:10:00.000Z"
+        },
+        {
+          "id": "a8d8b38c-e462-48f9-9315-70ffa9c887e1",
+          "author": "Game Tester Bot",
+          "text": "Great game! The controls are super responsive and smooth.",
+          "createdAt": "2026-07-06T18:00:29.257Z"
+        }
+      ]
+    },
+    {
+      "id": "neon-bricks",
+      "title": "Neon Bricks",
+      "description": "A visually spectacular brick-breaking arcade game with futuristic physics, intense score multipliers, and beautiful visual effects. Smash all neon blocks to advance through levels!",
+      "instructions": "Use mouse cursor or touch drag to move the paddle left and right. Launch ball with click.",
+      "category": "Arcade",
+      "author": "GameNexus Team",
+      "thumbnailUrl": "/preloaded/neon-bricks/thumbnail.png",
+      "entryPath": "/preloaded/neon-bricks/index.html",
+      "createdAt": "2026-07-06T12:05:00.000Z",
+      "plays": 246,
+      "likes": 87,
+      "comments": [
+        {
+          "id": "1",
+          "author": "GamerGirl99",
+          "text": "The physics feel so smooth! High score: 14200!",
+          "createdAt": "2026-07-06T13:45:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "a47f0c48-ac12-4d74-9a75-05f271c97414",
+      "title": "Backrooms Horror",
+      "description": "this is a backrooms horror kind of game",
+      "instructions": "use W/A/S for the movement in the backrooms",
+      "category": "Action",
+      "author": "syeda",
+      "thumbnailUrl": "/uploads/thumbnails/a47f0c48-ac12-4d74-9a75-05f271c97414.png",
+      "entryPath": "/uploads/games/a47f0c48-ac12-4d74-9a75-05f271c97414/index.html",
+      "createdAt": "2026-07-06T18:07:39.709Z",
+      "plays": 1,
+      "likes": 0,
+      "comments": []
+    },
+    {
+      "id": "retro-snake",
+      "title": "Retro Snake",
+      "description": "A sleek, glowing synthwave adaptation of the timeless arcade classic! Steer your neon serpent to absorb energy nodes, expand in size, and score high multipliers without colliding with the boundaries or your own tail.",
+      "instructions": "Use WASD or Arrow Keys to steer. Devour pink nodes to grow and speed up.",
+      "category": "Arcade",
+      "author": "GameNexus Team",
+      "thumbnailUrl": "/preloaded/retro-snake/thumbnail.png",
+      "entryPath": "/preloaded/retro-snake/index.html",
+      "createdAt": "2026-07-06T12:10:00.000Z",
+      "plays": 312,
+      "likes": 128,
+      "comments": [
+        {
+          "id": "1",
+          "author": "SnakeMaster",
+          "text": "The neon grid layout is gorgeous! Very retro feel.",
+          "createdAt": "2026-07-06T14:50:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "tetristack",
+      "title": "TetriStack",
+      "description": "A modern cyber-grid implementation of the legendary block puzzle game. Rotate, slide, and drop neon tetrominoes to clear rows, unlock multipliers, and secure grid alignment.",
+      "instructions": "Left/Right arrow to move. Up arrow to rotate. Down arrow to soft drop. Spacebar to hard drop.",
+      "category": "Puzzle",
+      "author": "GameNexus Team",
+      "thumbnailUrl": "/preloaded/tetristack/thumbnail.png",
+      "entryPath": "/preloaded/tetristack/index.html",
+      "createdAt": "2026-07-06T12:15:00.000Z",
+      "plays": 482,
+      "likes": 204,
+      "comments": [
+        {
+          "id": "1",
+          "author": "LogicKing",
+          "text": "Smooth controls and awesome synth sounds! Cleared 4 rows at once!",
+          "createdAt": "2026-07-06T15:25:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "66f13188-5479-4f79-81a0-b0794e6d3b56",
+      "title": "Test Game",
+      "description": "This is a test game upload.",
+      "instructions": "Test controls.",
+      "category": "Action",
+      "author": "Tester",
+      "thumbnailUrl": "/uploads/thumbnails/66f13188-5479-4f79-81a0-b0794e6d3b56.png",
+      "entryPath": "/uploads/games/66f13188-5479-4f79-81a0-b0794e6d3b56/index.html",
+      "createdAt": "2026-07-10T14:40:44.202Z",
+      "plays": 0,
+      "likes": 0,
+      "comments": []
+    }
+  ]
+}
