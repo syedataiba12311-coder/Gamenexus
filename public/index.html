@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- SEO Meta Tags -->
+  <title>GameNexus - Play & Share HTML5 Games</title>
+  <meta name="description" content="Discover and play premium independent HTML5 and WebGL games directly in your browser. Upload your own games and share them with the world on GameNexus.">
+  
+  <!-- FontAwesome & Google Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="shortcut icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>">
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- Top Navigation Bar -->
+    <header class="header">
+      <div class="header-container">
+        <a href="#home" class="logo" id="logo-link">
+          <i class="fa-solid fa-gamepad"></i> GameNexus
+        </a>
+        <nav class="nav-menu">
+          <a href="#home" class="nav-link active" id="nav-home"><i class="fa-solid fa-compass"></i> Explore</a>
+          <a href="#dashboard" class="nav-link" id="nav-dashboard"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+        </nav>
+        <div class="nav-actions">
+          <a href="#upload" class="btn btn-primary" id="btn-upload-nav">
+            <i class="fa-solid fa-cloud-arrow-up"></i> Upload Game
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="main-content">
+
+      <!-- ================= HOME VIEW ================= -->
+      <section id="home-view" class="view-section active">
+        
+        <!-- Hero Section -->
+        <div class="hero">
+          <div class="hero-grid">
+            <div class="hero-text">
+              <h1>Play, Upload, & Share <span>Web Games</span></h1>
+              <p>Welcome to GameNexus, a next-generation playground for indie creators. Upload your HTML5 or WebGL game builds to start playing and sharing with players worldwide instantly.</p>
+              <div class="hero-buttons">
+                <a href="#upload" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Share Your Game</a>
+                <button class="btn btn-secondary" onclick="document.getElementById('explore-section').scrollIntoView({behavior: 'smooth'})">
+                  <i class="fa-solid fa-gamepad"></i> Browse Arcade
+                </button>
+              </div>
+            </div>
+            <div class="hero-visual">
+              <div class="floating-shapes"></div>
+              <i class="fa-solid fa-ghost"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Explore Section -->
+        <div id="explore-section">
+          <div class="explore-controls">
+            <!-- Genre Filters -->
+            <div class="filter-categories" id="genre-filters">
+              <button class="category-btn active" data-category="All">All Games</button>
+              <button class="category-btn" data-category="Action">Action</button>
+              <button class="category-btn" data-category="Arcade">Arcade</button>
+              <button class="category-btn" data-category="Adventure">Adventure</button>
+              <button class="category-btn" data-category="Puzzle">Puzzle</button>
+              <button class="category-btn" data-category="Sports">Sports</button>
+            </div>
+            
+            <!-- Search & Sort -->
+            <div class="search-sort-container">
+              <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" class="search-input" id="search-input" placeholder="Search games, creators...">
+              </div>
+              <select class="sort-select" id="sort-select">
+                <option value="newest">Newest</option>
+                <option value="popular">Popular (Plays)</option>
+                <option value="liked">Highly Rated</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Games List Grid -->
+          <div class="games-grid" id="games-grid">
+            <!-- Dynamic Game Cards Inserted Here -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= GAME PLAYER VIEW ================= -->
+      <section id="game-view" class="view-section">
+        <div class="player-grid">
+          
+          <!-- Game IFrame & Main details -->
+          <div class="player-main">
+            <div class="iframe-container">
+              <iframe id="game-iframe" src="" allowfullscreen></iframe>
+            </div>
+            
+            <div class="player-controls-bar">
+              <div class="player-title-info">
+                <h2 id="game-player-title">Game Title</h2>
+                <span>Uploaded by <strong id="game-player-author">Developer</strong></span>
+              </div>
+              
+              <div class="player-action-buttons">
+                <button class="btn btn-secondary" id="btn-like-game">
+                  <i class="fa-solid fa-heart" style="color: #ec4899;"></i> <span id="game-player-likes">0</span>
+                </button>
+                <button class="btn btn-secondary" id="btn-fullscreen">
+                  <i class="fa-solid fa-expand"></i> Fullscreen
+                </button>
+              </div>
+            </div>
+
+            <div class="player-meta-info">
+              <div class="tabs-container">
+                <button class="tab-btn active" data-tab="about-tab">About</button>
+                <button class="tab-btn" data-tab="controls-tab">Controls & Instructions</button>
+              </div>
+
+              <!-- About Tab -->
+              <div class="tab-pane active" id="about-tab">
+                <p id="game-player-description" style="color: var(--text-muted);">Detailed description of the game goes here.</p>
+              </div>
+
+              <!-- Controls Tab -->
+              <div class="tab-pane" id="controls-tab">
+                <div class="instructions-card">
+                  <p id="game-player-instructions" style="color: var(--text-muted);">Controls layout information...</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comments sidebar panel -->
+          <div class="player-sidebar">
+            <div class="comments-panel">
+              <div class="comments-header">
+                <i class="fa-solid fa-comments"></i> Discussion (<span id="comments-count">0</span>)
+              </div>
+              
+              <!-- Comment list -->
+              <div class="comment-list" id="comment-list">
+                <!-- Comments rendered here -->
+              </div>
+
+              <!-- Add comment form -->
+              <form class="comment-form" id="comment-form">
+                <input type="text" class="input-field" id="comment-author" placeholder="Your Name" required>
+                <textarea class="input-field" id="comment-text" placeholder="Write a comment..." required></textarea>
+                <button type="submit" class="btn btn-primary" style="padding: 0.6rem 1.2rem;">Post Comment</button>
+              </form>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ================= UPLOAD VIEW ================= -->
+      <section id="upload-view" class="view-section">
+        <div class="upload-wrapper">
+          <h2 class="upload-title"><i class="fa-solid fa-cloud-arrow-up"></i> Upload Your Game</h2>
+          
+          <form id="upload-form" enctype="multipart/form-data">
+            <div class="form-grid">
+              
+              <!-- Game Title -->
+              <div class="form-group">
+                <label class="form-label" for="upload-title">Game Title *</label>
+                <input type="text" class="input-field" id="upload-title" placeholder="e.g. Astro Explorer" required>
+              </div>
+
+              <!-- Creator Name -->
+              <div class="form-group">
+                <label class="form-label" for="upload-author">Author/Developer *</label>
+                <input type="text" class="input-field" id="upload-author" placeholder="Your name or studio" required>
+              </div>
+
+              <!-- Genre/Category -->
+              <div class="form-group">
+                <label class="form-label" for="upload-category">Genre/Category *</label>
+                <select class="select-field" id="upload-category" required>
+                  <option value="" disabled selected>Select Category</option>
+                  <option value="Action">Action</option>
+                  <option value="Arcade">Arcade</option>
+                  <option value="Adventure">Adventure</option>
+                  <option value="Puzzle">Puzzle</option>
+                  <option value="Sports">Sports</option>
+                </select>
+              </div>
+
+              <!-- Empty space or other fields -->
+              <div class="form-group">
+                <!-- Left blank for symmetry -->
+              </div>
+
+              <!-- Description -->
+              <div class="form-group form-group-full">
+                <label class="form-label" for="upload-description">Short Description *</label>
+                <textarea class="input-field" id="upload-description" rows="3" placeholder="Tell players what your game is about..." required></textarea>
+              </div>
+
+              <!-- Instructions -->
+              <div class="form-group form-group-full">
+                <label class="form-label" for="upload-instructions">Controls & Playing Instructions *</label>
+                <textarea class="input-field" id="upload-instructions" rows="2" placeholder="e.g. W/A/S/D to move, Space to shoot" required></textarea>
+              </div>
+
+            </div>
+
+            <!-- Upload dropzones -->
+            <div class="dropzone-container">
+              
+              <!-- ZIP/HTML File Upload -->
+              <div class="form-group">
+                <label class="form-label">Game Build File (.zip or .html) *</label>
+                <div class="dropzone" id="dropzone-file" tabindex="0" role="button" aria-label="Upload game build">
+                  <i class="fa-solid fa-file-zipper"></i>
+                  <span class="dropzone-text">Drag & drop your game ZIP archive or index.html here</span>
+                  <span class="file-preview" id="file-name-preview"></span>
+                  <input type="file" id="upload-file-input" accept=".zip,.html" style="display: none;" required>
+                </div>
+              </div>
+
+              <!-- Image Thumbnail Upload -->
+              <div class="form-group">
+                <label class="form-label">Thumbnail Image (PNG, JPG) *</label>
+                <div class="dropzone" id="dropzone-thumbnail" tabindex="0" role="button" aria-label="Upload thumbnail cover image">
+                  <i class="fa-solid fa-image"></i>
+                  <span class="dropzone-text">Drag & drop cover image (Recommended ratio: 16:9)</span>
+                  <div class="thumb-preview-box hidden" id="thumb-preview-container">
+                    <img id="thumb-preview-img" src="" alt="Thumbnail preview">
+                  </div>
+                  <input type="file" id="upload-thumbnail-input" accept="image/*" style="display: none;" required>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Form actions -->
+            <div class="upload-actions">
+              <a href="#home" class="btn btn-secondary">Cancel</a>
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-rocket"></i> Publish Game</button>
+            </div>
+
+          </form>
+        </div>
+      </section>
+
+      <!-- ================= DEVELOPER DASHBOARD VIEW ================= -->
+      <section id="dashboard-view" class="view-section">
+        <div class="dashboard-wrapper">
+          <div class="dashboard-header">
+            <h2 class="dashboard-title"><i class="fa-solid fa-chart-line"></i> Developer Workspace</h2>
+            <a href="#upload" class="btn btn-primary"><i class="fa-solid fa-upload"></i> Upload New Game</a>
+          </div>
+
+          <div class="table-container">
+            <table class="game-table">
+              <thead>
+                <tr>
+                  <th>Game info</th>
+                  <th>Genre</th>
+                  <th>Plays</th>
+                  <th>Likes</th>
+                  <th>Comments</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-table-body">
+                <!-- Managed games rows go here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Footer -->
+    <footer class="footer">
+      <div class="footer-container">
+        <div class="footer-logo">
+          <i class="fa-solid fa-gamepad"></i> GameNexus
+        </div>
+        <div class="footer-text">
+          &copy; 2026 GameNexus. Engineered for game developers and gaming enthusiasts.
+        </div>
+        <div class="footer-socials">
+          <a href="#"><i class="fa-brands fa-github"></i></a>
+          <a href="#"><i class="fa-brands fa-discord"></i></a>
+          <a href="#"><i class="fa-brands fa-twitter"></i></a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Loading State Overlay -->
+  <div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: #fff;" id="loading-message">Uploading Assets...</div>
+    <div class="progress-bar-container">
+      <div class="progress-bar-fill" id="progress-bar-fill"></div>
+    </div>
+  </div>
+
+  <!-- JSZip Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+  <!-- Firebase App & Services (v8 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+  <!-- Client JavaScript -->
+  <script src="/app.js"></script>
+</body>
+</html>

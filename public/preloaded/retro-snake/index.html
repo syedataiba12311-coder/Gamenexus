@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Retro Snake - GameNexus</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #020208;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: 3px solid #39ff14;
+      box-shadow: 0 0 20px rgba(57, 255, 20, 0.5);
+      border-radius: 8px;
+      background: #000;
+    }
+    canvas {
+      display: block;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+    h1 {
+      font-size: 48px;
+      margin: 0 0 10px 0;
+      color: #39ff14;
+      text-shadow: 0 0 15px #39ff14;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+    }
+    p {
+      font-size: 18px;
+      margin: 0 0 30px 0;
+      color: #ff007f;
+      text-shadow: 0 0 8px #ff007f88;
+    }
+    button {
+      background: transparent;
+      border: 2px solid #39ff14;
+      color: #39ff14;
+      padding: 15px 30px;
+      font-size: 20px;
+      font-family: inherit;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      text-shadow: 0 0 5px #39ff14;
+      box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #39ff14;
+      color: #000;
+      text-shadow: none;
+      box-shadow: 0 0 20px rgba(57, 255, 20, 0.8);
+    }
+    #score-board {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 24px;
+      color: #39ff14;
+      text-shadow: 0 0 5px #39ff14;
+      pointer-events: none;
+    }
+    #instructions {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      color: #666;
+      pointer-events: none;
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <div id="score-board">SCORE: <span id="score">0</span></div>
+    <div id="instructions">Use Arrow Keys or W/A/S/D to steer. Don't eat yourself!</div>
+    
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <h1>Retro Snake</h1>
+      <p>Devour the nodes, avoid the boundaries!</p>
+      <button id="start-btn">Boot Snake</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+      <h1 style="color: #ff007f; text-shadow: 0 0 15px #ff007f;">Crash Detected</h1>
+      <p>Snake Terminated. Final Score: <span id="final-score">0</span></p>
+      <button id="restart-btn">Try Again</button>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Audio Context for synths
+    let audioCtx = null;
+    function playBeep(freq, type, duration) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // Grid details
+    const gridSize = 20;
+    const tileCountX = canvas.width / gridSize;
+    const tileCountY = canvas.height / gridSize;
+
+    // Game Variables
+    let snake = [];
+    let food = { x: 0, y: 0 };
+    let dx = gridSize;
+    let dy = 0;
+    let score = 0;
+    let gameActive = false;
+    let gameLoopInterval = null;
+    let currentSpeed = 100; // ms per update
+    let nextDx = gridSize;
+    let nextDy = 0;
+    let particles = [];
+
+    // Spark Particles
+    class Spark {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.size = Math.random() * 3 + 1;
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 4 + 1;
+        this.vx = Math.cos(angle) * speed;
+        this.vy = Math.sin(angle) * speed;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.03 + 0.02;
+      }
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+    }
+
+    function createSparks(x, y, color) {
+      for (let i = 0; i < 10; i++) {
+        particles.push(new Spark(x, y, color));
+      }
+    }
+
+    // Input handlers
+    window.addEventListener('keydown', e => {
+      if (!gameActive) return;
+      
+      switch (e.key) {
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          if (dy !== gridSize) {
+            nextDx = 0;
+            nextDy = -gridSize;
+          }
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          if (dy !== -gridSize) {
+            nextDx = 0;
+            nextDy = gridSize;
+          }
+          break;
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          if (dx !== gridSize) {
+            nextDx = -gridSize;
+            nextDy = 0;
+          }
+          break;
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          if (dx !== -gridSize) {
+            nextDx = gridSize;
+            nextDy = 0;
+          }
+          break;
+      }
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    function startGame() {
+      score = 0;
+      currentSpeed = 100;
+      snake = [
+        { x: 5 * gridSize, y: 15 * gridSize },
+        { x: 4 * gridSize, y: 15 * gridSize },
+        { x: 3 * gridSize, y: 15 * gridSize }
+      ];
+      dx = gridSize;
+      dy = 0;
+      nextDx = gridSize;
+      nextDy = 0;
+      gameActive = true;
+      particles = [];
+      document.getElementById('score').innerText = '0';
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      
+      generateFood();
+      playBeep(440, 'triangle', 0.1);
+      
+      if (gameLoopInterval) clearInterval(gameLoopInterval);
+      runGame();
+    }
+
+    function runGame() {
+      if (!gameActive) return;
+      
+      update();
+      draw();
+      
+      setTimeout(runGame, currentSpeed);
+    }
+
+    function generateFood() {
+      food.x = Math.floor(Math.random() * tileCountX) * gridSize;
+      food.y = Math.floor(Math.random() * tileCountY) * gridSize;
+      
+      // Ensure food doesn't spawn on snake body
+      for (const part of snake) {
+        if (part.x === food.x && part.y === food.y) {
+          generateFood();
+          break;
+        }
+      }
+    }
+
+    function gameOver() {
+      gameActive = false;
+      playBeep(150, 'sawtooth', 0.5);
+      createSparks(snake[0].x + gridSize/2, snake[0].y + gridSize/2, '#ff007f');
+      document.getElementById('final-score').innerText = score;
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function update() {
+      // Apply buffered movements
+      dx = nextDx;
+      dy = nextDy;
+
+      // Calculate head coordinates
+      const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+
+      // Wall crash check
+      if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) {
+        gameOver();
+        return;
+      }
+
+      // Self-collision check
+      for (let i = 0; i < snake.length; i++) {
+        if (head.x === snake[i].x && head.y === snake[i].y) {
+          gameOver();
+          return;
+        }
+      }
+
+      // Insert new head at front
+      snake.unshift(head);
+
+      // Check food collision
+      if (head.x === food.x && head.y === food.y) {
+        score += 100;
+        document.getElementById('score').innerText = score;
+        createSparks(food.x + gridSize/2, food.y + gridSize/2, '#ff00ff');
+        playBeep(600 + Math.random() * 200, 'sine', 0.08);
+        generateFood();
+        
+        // Speed up
+        if (currentSpeed > 50) {
+          currentSpeed -= 2;
+        }
+      } else {
+        // Pop snake tail
+        snake.pop();
+      }
+    }
+
+    function draw() {
+      // Clear canvas
+      ctx.fillStyle = '#010103';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw grid grid lines subtly
+      ctx.strokeStyle = '#050c05';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < tileCountX; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * gridSize, 0);
+        ctx.lineTo(i * gridSize, canvas.height);
+        ctx.stroke();
+      }
+      for (let i = 0; i < tileCountY; i++) {
+        ctx.beginPath();
+        ctx.moveTo(0, i * gridSize);
+        ctx.lineTo(canvas.width, i * gridSize);
+        ctx.stroke();
+      }
+
+      // Draw Food
+      ctx.save();
+      ctx.shadowBlur = 15;
+      ctx.shadowColor = '#ff0055';
+      ctx.fillStyle = '#ff0055';
+      ctx.beginPath();
+      ctx.arc(food.x + gridSize/2, food.y + gridSize/2, gridSize/2 - 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Draw Snake
+      snake.forEach((part, index) => {
+        ctx.save();
+        ctx.shadowBlur = index === 0 ? 15 : 6;
+        ctx.shadowColor = '#39ff14';
+        
+        // Make body parts slightly smaller than head
+        const sizeOffset = index === 0 ? 0 : 2;
+        ctx.fillStyle = index === 0 ? '#39ff14' : '#1fb60c';
+        
+        ctx.beginPath();
+        ctx.roundRect(
+          part.x + sizeOffset/2, 
+          part.y + sizeOffset/2, 
+          gridSize - sizeOffset, 
+          gridSize - sizeOffset, 
+          index === 0 ? 5 : 3
+        );
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Update and draw particles in render animation frame loop (needs to update independently of snake speed ticks)
+      ctx.save();
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw();
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+      ctx.restore();
+    }
+
+    // Secondary independent render loop to draw sparks smoothly
+    function particleLoop() {
+      if (particles.length > 0) {
+        // Redraw only the background and active scene, but since this is small it's fine
+        draw();
+      }
+      requestAnimationFrame(particleLoop);
+    }
+    particleLoop();
+
+    // Initial paint
+    draw();
+  </script>
+</body>
+</html>

@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TetriStack - GameNexus</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #030107;
+      color: #fff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: 3px solid #ff00ff;
+      box-shadow: 0 0 20px rgba(255, 0, 255, 0.4);
+      border-radius: 8px;
+      background: #000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    canvas {
+      display: block;
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    #side-panel {
+      width: 250px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 20px;
+    }
+    .panel-box {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 15px;
+      text-align: center;
+    }
+    .panel-box h3 {
+      margin: 0 0 10px 0;
+      font-size: 14px;
+      color: #00ffff;
+      text-shadow: 0 0 5px rgba(0, 255, 255, 0.5);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .panel-box div {
+      font-size: 24px;
+      font-weight: bold;
+      color: #ff00ff;
+      text-shadow: 0 0 5px rgba(255, 0, 255, 0.5);
+    }
+    #next-piece-canvas {
+      background: #05050a;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 4px;
+      display: block;
+      margin: 0 auto;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 5, 20, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+    h1 {
+      font-size: 44px;
+      margin: 0 0 10px 0;
+      color: #ff00ff;
+      text-shadow: 0 0 15px #ff00ff;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+    }
+    p {
+      font-size: 16px;
+      margin: 0 0 30px 0;
+      color: #00ffff;
+      text-shadow: 0 0 8px rgba(0, 255, 255, 0.5);
+      text-align: center;
+      max-width: 400px;
+      line-height: 1.5;
+    }
+    button {
+      background: transparent;
+      border: 2px solid #ff00ff;
+      color: #ff00ff;
+      padding: 15px 30px;
+      font-size: 20px;
+      font-family: inherit;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      text-shadow: 0 0 5px #ff00ff;
+      box-shadow: 0 0 10px rgba(255, 0, 255, 0.2);
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #ff00ff;
+      color: #000;
+      text-shadow: none;
+      box-shadow: 0 0 20px rgba(255, 0, 255, 0.8);
+    }
+    .hidden {
+      display: none !important;
+    }
+    #controls-tip {
+      font-size: 12px;
+      color: #444;
+      text-align: center;
+      margin-top: auto;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    
+    <!-- Game Matrix Canvas -->
+    <canvas id="gridCanvas" width="300" height="600"></canvas>
+    
+    <!-- Info Side panel -->
+    <div id="side-panel">
+      <div class="panel-box">
+        <h3>Score</h3>
+        <div id="score">0</div>
+      </div>
+      <div class="panel-box">
+        <h3>Lines</h3>
+        <div id="lines">0</div>
+      </div>
+      <div class="panel-box">
+        <h3>Next Piece</h3>
+        <canvas id="next-piece-canvas" width="120" height="120"></canvas>
+      </div>
+      <div id="controls-tip">
+        Left/Right: Move<br>
+        Up: Rotate<br>
+        Down: Soft Drop<br>
+        Space: Hard Drop
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <h1>TetriStack</h1>
+      <p>Clean matrices, drop blocks, clear lines!</p>
+      <button id="start-btn">Initialize Matrix</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+      <h1 style="color: #ff0055; text-shadow: 0 0 15px #ff0055;">Stack Overflow</h1>
+      <p>Matrix Lock. Final Score: <span id="final-score">0</span></p>
+      <button id="restart-btn">Try Again</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gridCanvas');
+    const ctx = canvas.getContext('2d');
+    const nextCanvas = document.getElementById('next-piece-canvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    // Audio Synth
+    let audioCtx = null;
+    function playBeep(freq, type, duration, vol = 0.08) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // Grid Dimensions
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK_SIZE = 30;
+
+    // Tetromino templates
+    const SHAPES = {
+      'I': {
+        matrix: [
+          [0,0,0,0],
+          [1,1,1,1],
+          [0,0,0,0],
+          [0,0,0,0]
+        ],
+        color: '#00ffff'
+      },
+      'J': {
+        matrix: [
+          [1,0,0],
+          [1,1,1],
+          [0,0,0]
+        ],
+        color: '#0055ff'
+      },
+      'L': {
+        matrix: [
+          [0,0,1],
+          [1,1,1],
+          [0,0,0]
+        ],
+        color: '#ffaa00'
+      },
+      'O': {
+        matrix: [
+          [1,1],
+          [1,1]
+        ],
+        color: '#ffff00'
+      },
+      'S': {
+        matrix: [
+          [0,1,1],
+          [1,1,0],
+          [0,0,0]
+        ],
+        color: '#00ff00'
+      },
+      'Z': {
+        matrix: [
+          [1,1,0],
+          [0,1,1],
+          [0,0,0]
+        ],
+        color: '#ff0000'
+      },
+      'T': {
+        matrix: [
+          [0,1,0],
+          [1,1,1],
+          [0,0,0]
+        ],
+        color: '#aa00ff'
+      }
+    };
+
+    const KEYS = ['I', 'J', 'L', 'O', 'S', 'Z', 'T'];
+
+    // Game states
+    let grid = [];
+    let score = 0;
+    let lines = 0;
+    let gameActive = false;
+    let dropTimer = 0;
+    let dropInterval = 1000; // ms
+    let lastTime = 0;
+
+    let currentPiece = null;
+    let nextPiece = null;
+
+    function resetGrid() {
+      grid = [];
+      for (let r = 0; r < ROWS; r++) {
+        grid[r] = new Array(COLS).fill(0);
+      }
+    }
+
+    class Piece {
+      constructor(type) {
+        this.type = type;
+        this.matrix = SHAPES[type].matrix;
+        this.color = SHAPES[type].color;
+        this.x = Math.floor((COLS - this.matrix[0].length) / 2);
+        this.y = this.matrix === SHAPES['I'].matrix ? -1 : -2;
+      }
+
+      draw(targetCtx, size = BLOCK_SIZE) {
+        targetCtx.save();
+        targetCtx.shadowBlur = 8;
+        targetCtx.shadowColor = this.color;
+        targetCtx.fillStyle = this.color;
+        targetCtx.strokeStyle = 'rgba(0,0,0,0.5)';
+        targetCtx.lineWidth = 1;
+
+        for (let r = 0; r < this.matrix.length; r++) {
+          for (let c = 0; c < this.matrix[r].length; c++) {
+            if (this.matrix[r][c]) {
+              const px = (this.x + c) * size;
+              const py = (this.y + r) * size;
+              if (py >= 0) {
+                targetCtx.beginPath();
+                targetCtx.roundRect(px + 1, py + 1, size - 2, size - 2, 4);
+                targetCtx.fill();
+                targetCtx.stroke();
+              }
+            }
+          }
+        }
+        targetCtx.restore();
+      }
+    }
+
+    function createPiece() {
+      if (nextPiece) {
+        currentPiece = nextPiece;
+      } else {
+        const randKey = KEYS[Math.floor(Math.random() * KEYS.length)];
+        currentPiece = new Piece(randKey);
+      }
+      
+      const randKey = KEYS[Math.floor(Math.random() * KEYS.length)];
+      nextPiece = new Piece(randKey);
+      drawNextPiece();
+    }
+
+    function drawNextPiece() {
+      nextCtx.fillStyle = '#05050a';
+      nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+      const m = nextPiece.matrix;
+      const size = 20;
+      // Center coordinates inside nextCanvas (120x120)
+      const ox = (nextCanvas.width - m[0].length * size) / 2;
+      const oy = (nextCanvas.height - m.length * size) / 2;
+
+      nextCtx.save();
+      nextCtx.shadowBlur = 8;
+      nextCtx.shadowColor = nextPiece.color;
+      nextCtx.fillStyle = nextPiece.color;
+      nextCtx.strokeStyle = 'rgba(0,0,0,0.5)';
+      nextCtx.lineWidth = 1;
+
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (m[r][c]) {
+            nextCtx.beginPath();
+            nextCtx.roundRect(ox + c * size + 1, oy + r * size + 1, size - 2, size - 2, 3);
+            nextCtx.fill();
+            nextCtx.stroke();
+          }
+        }
+      }
+      nextCtx.restore();
+    }
+
+    function rotate(matrix) {
+      const N = matrix.length;
+      let rotated = [];
+      for (let r = 0; r < N; r++) {
+        rotated[r] = [];
+        for (let c = 0; c < N; c++) {
+          rotated[r][c] = matrix[N - 1 - c][r];
+        }
+      }
+      return rotated;
+    }
+
+    function collision(x, y, matrix) {
+      for (let r = 0; r < matrix.length; r++) {
+        for (let c = 0; c < matrix[r].length; c++) {
+          if (!matrix[r][c]) continue;
+          
+          const newX = x + c;
+          const newY = y + r;
+
+          if (newX < 0 || newX >= COLS || newY >= ROWS) {
+            return true;
+          }
+          if (newY >= 0 && grid[newY][newX]) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function lockPiece() {
+      for (let r = 0; r < currentPiece.matrix.length; r++) {
+        for (let c = 0; c < currentPiece.matrix[r].length; c++) {
+          if (currentPiece.matrix[r][c]) {
+            const gy = currentPiece.y + r;
+            const gx = currentPiece.x + c;
+            if (gy < 0) {
+              // Game Over
+              gameOver();
+              return;
+            }
+            grid[gy][gx] = currentPiece.color;
+          }
+        }
+      }
+      playBeep(220, 'sine', 0.05, 0.05);
+      
+      // Clear rows check
+      checkLines();
+      
+      // Load next piece
+      createPiece();
+      
+      // Double check collision on spawn
+      if (collision(currentPiece.x, currentPiece.y, currentPiece.matrix)) {
+        gameOver();
+      }
+    }
+
+    function checkLines() {
+      let linesCleared = 0;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r].every(val => val !== 0)) {
+          grid.splice(r, 1);
+          grid.unshift(new Array(COLS).fill(0));
+          linesCleared++;
+          r++; // check this row index again since we unshifted
+        }
+      }
+
+      if (linesCleared > 0) {
+        lines += linesCleared;
+        const lineScores = [0, 100, 300, 500, 800];
+        score += lineScores[linesCleared] || 800;
+        
+        document.getElementById('score').innerText = score;
+        document.getElementById('lines').innerText = lines;
+
+        // Decrease interval to speed up
+        dropInterval = Math.max(100, 1000 - Math.floor(lines / 5) * 80);
+
+        playBeep(523.25, 'triangle', 0.2, 0.15);
+        setTimeout(() => playBeep(659.25, 'triangle', 0.25, 0.15), 100);
+      }
+    }
+
+    function drop() {
+      if (!gameActive) return;
+      currentPiece.y++;
+      if (collision(currentPiece.x, currentPiece.y, currentPiece.matrix)) {
+        currentPiece.y--;
+        lockPiece();
+      }
+      dropTimer = 0;
+    }
+
+    // Input listening
+    window.addEventListener('keydown', e => {
+      if (!gameActive || !currentPiece) return;
+
+      switch (e.key) {
+        case 'ArrowLeft':
+        case 'a':
+        case 'A':
+          if (!collision(currentPiece.x - 1, currentPiece.y, currentPiece.matrix)) {
+            currentPiece.x--;
+            playBeep(280, 'sine', 0.02, 0.03);
+          }
+          break;
+        case 'ArrowRight':
+        case 'd':
+        case 'D':
+          if (!collision(currentPiece.x + 1, currentPiece.y, currentPiece.matrix)) {
+            currentPiece.x++;
+            playBeep(280, 'sine', 0.02, 0.03);
+          }
+          break;
+        case 'ArrowDown':
+        case 's':
+        case 'S':
+          drop();
+          playBeep(240, 'sine', 0.02, 0.03);
+          break;
+        case 'ArrowUp':
+        case 'w':
+        case 'W':
+          const rot = rotate(currentPiece.matrix);
+          if (!collision(currentPiece.x, currentPiece.y, rot)) {
+            currentPiece.matrix = rot;
+            playBeep(350, 'sine', 0.05, 0.03);
+          }
+          break;
+        case ' ': // Hard drop
+          while (!collision(currentPiece.x, currentPiece.y + 1, currentPiece.matrix)) {
+            currentPiece.y++;
+          }
+          lockPiece();
+          playBeep(180, 'sawtooth', 0.1, 0.06);
+          break;
+      }
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    function startGame() {
+      score = 0;
+      lines = 0;
+      dropInterval = 1000;
+      document.getElementById('score').innerText = '0';
+      document.getElementById('lines').innerText = '0';
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      
+      resetGrid();
+      createPiece();
+      
+      gameActive = true;
+      lastTime = performance.now();
+      playBeep(330, 'triangle', 0.1);
+      setTimeout(() => playBeep(440, 'triangle', 0.2), 100);
+      
+      requestAnimationFrame(gameLoop);
+    }
+
+    function gameOver() {
+      gameActive = false;
+      playBeep(120, 'sawtooth', 0.6);
+      document.getElementById('final-score').innerText = score;
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function drawGrid() {
+      // Background gradient
+      ctx.fillStyle = '#020104';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw grid matrix lines
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.lineWidth = 1;
+      for (let c = 0; c < COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * BLOCK_SIZE, 0);
+        ctx.lineTo(c * BLOCK_SIZE, canvas.height);
+        ctx.stroke();
+      }
+      for (let r = 0; r < ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * BLOCK_SIZE);
+        ctx.lineTo(canvas.width, r * BLOCK_SIZE);
+        ctx.stroke();
+      }
+
+      // Draw locked pieces in grid
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c]) {
+            ctx.save();
+            ctx.shadowBlur = 6;
+            ctx.shadowColor = grid[r][c];
+            ctx.fillStyle = grid[r][c];
+            ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(c * BLOCK_SIZE + 1, r * BLOCK_SIZE + 1, BLOCK_SIZE - 2, BLOCK_SIZE - 2, 4);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+    }
+
+    function gameLoop(time) {
+      if (!gameActive) return;
+
+      const dt = time - lastTime;
+      lastTime = time;
+
+      dropTimer += dt;
+      if (dropTimer >= dropInterval) {
+        drop();
+      }
+
+      drawGrid();
+      if (currentPiece) {
+        currentPiece.draw(ctx);
+      }
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Initial paint
+    drawGrid();
+  </script>
+</body>
+</html>

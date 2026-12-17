@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cosmic Dodge - GameNexus</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background: #020205;
+      color: #fff;
+      font-family: 'Courier New', Courier, monospace;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    #game-container {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: 3px solid #00f0ff;
+      box-shadow: 0 0 20px #00f0ff88;
+      border-radius: 8px;
+      background: #000;
+    }
+    canvas {
+      display: block;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      transition: opacity 0.3s;
+    }
+    h1 {
+      font-size: 48px;
+      margin: 0 0 10px 0;
+      color: #00f0ff;
+      text-shadow: 0 0 15px #00f0ff;
+      text-transform: uppercase;
+      letter-spacing: 4px;
+    }
+    p {
+      font-size: 18px;
+      margin: 0 0 30px 0;
+      color: #ff007f;
+      text-shadow: 0 0 8px #ff007f88;
+    }
+    button {
+      background: transparent;
+      border: 2px solid #00f0ff;
+      color: #00f0ff;
+      padding: 15px 30px;
+      font-size: 20px;
+      font-family: inherit;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      border-radius: 4px;
+      text-shadow: 0 0 5px #00f0ff;
+      box-shadow: 0 0 10px #00f0ff33;
+      transition: all 0.2s;
+    }
+    button:hover {
+      background: #00f0ff;
+      color: #000;
+      text-shadow: none;
+      box-shadow: 0 0 20px #00f0ffcc;
+    }
+    #score-board {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 24px;
+      color: #00f0ff;
+      text-shadow: 0 0 5px #00f0ff;
+      pointer-events: none;
+    }
+    #instructions {
+      position: absolute;
+      bottom: 20px;
+      width: 100%;
+      text-align: center;
+      font-size: 14px;
+      color: #888;
+      pointer-events: none;
+    }
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <div id="score-board">SCORE: <span id="score">0</span></div>
+    <div id="instructions">Use A/D or LEFT/RIGHT Arrow Keys to Move. Avoid Asteroids.</div>
+    
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <h1>Cosmic Dodge</h1>
+      <p>Navigate the asteroid storm and survive!</p>
+      <button id="start-btn">Launch Ship</button>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+      <h1 style="color: #ff007f; text-shadow: 0 0 15px #ff007f;">M.I.A. In Space</h1>
+      <p>Ship Destroyed. Final Score: <span id="final-score">0</span></p>
+      <button id="restart-btn">Try Again</button>
+    </div>
+
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    // Audio Context for sound effects
+    let audioCtx = null;
+    function playBeep(freq, type, duration) {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // Game Variables
+    let ship;
+    let asteroids = [];
+    let particles = [];
+    let stars = [];
+    let score = 0;
+    let gameActive = false;
+    let spawnTimer = 0;
+    let spawnRate = 60; // Spawn asteroid every N frames
+    let speedMultiplier = 1;
+    let keys = {};
+
+    // Starfield initialization
+    for (let i = 0; i < 100; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2,
+        speed: Math.random() * 2 + 0.5
+      });
+    }
+
+    // Ship class
+    class Ship {
+      constructor() {
+        this.width = 30;
+        this.height = 40;
+        this.x = canvas.width / 2;
+        this.y = canvas.height - 70;
+        this.speed = 7;
+        this.color = '#00f0ff';
+      }
+
+      draw() {
+        ctx.save();
+        ctx.shadowBlur = 15;
+        ctx.shadowColor = this.color;
+        ctx.fillStyle = this.color;
+        ctx.beginPath();
+        ctx.moveTo(this.x, this.y - this.height/2);
+        ctx.lineTo(this.x - this.width/2, this.y + this.height/2);
+        ctx.lineTo(this.x + this.width/2, this.y + this.height/2);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ship flame thruster
+        if (gameActive && Math.random() > 0.3) {
+          ctx.fillStyle = '#ff5f00';
+          ctx.beginPath();
+          ctx.moveTo(this.x - 5, this.y + this.height/2);
+          ctx.lineTo(this.x, this.y + this.height/2 + Math.random() * 15 + 5);
+          ctx.lineTo(this.x + 5, this.y + this.height/2);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      update() {
+        if (keys['ArrowLeft'] || keys['KeyA'] || keys['a'] || keys['A']) {
+          this.x -= this.speed;
+        }
+        if (keys['ArrowRight'] || keys['KeyD'] || keys['d'] || keys['D']) {
+          this.x += this.speed;
+        }
+
+        // Keep ship on screen
+        if (this.x < this.width/2) this.x = this.width/2;
+        if (this.x > canvas.width - this.width/2) this.x = canvas.width - this.width/2;
+      }
+    }
+
+    // Asteroid class
+    class Asteroid {
+      constructor() {
+        this.radius = Math.random() * 25 + 10;
+        this.x = Math.random() * (canvas.width - this.radius * 2) + this.radius;
+        this.y = -this.radius;
+        this.speed = (Math.random() * 4 + 2) * speedMultiplier;
+        this.angle = 0;
+        this.rotationSpeed = Math.random() * 0.05 - 0.025;
+        this.sides = Math.floor(Math.random() * 5) + 6; // Polygon shape
+        this.points = [];
+        for (let i = 0; i < this.sides; i++) {
+          const angle = (i / this.sides) * Math.PI * 2;
+          const radiusOffset = Math.random() * 0.4 + 0.8; // irregular shape
+          this.points.push({
+            x: Math.cos(angle) * this.radius * radiusOffset,
+            y: Math.sin(angle) * this.radius * radiusOffset
+          });
+        }
+      }
+
+      draw() {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = '#ff007f';
+        ctx.strokeStyle = '#ff007f';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = '#110008';
+        
+        ctx.beginPath();
+        ctx.moveTo(this.points[0].x, this.points[0].y);
+        for (let i = 1; i < this.sides; i++) {
+          ctx.lineTo(this.points[i].x, this.points[i].y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      update() {
+        this.y += this.speed;
+        this.angle += this.rotationSpeed;
+      }
+    }
+
+    // Explosion Particle class
+    class Particle {
+      constructor(x, y, color) {
+        this.x = x;
+        this.y = y;
+        this.color = color;
+        this.radius = Math.random() * 3 + 1;
+        this.vx = (Math.random() - 0.5) * 8;
+        this.vy = (Math.random() - 0.5) * 8;
+        this.alpha = 1;
+        this.decay = Math.random() * 0.02 + 0.01;
+      }
+
+      draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        ctx.fillStyle = this.color;
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = this.color;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      update() {
+        this.x += this.vx;
+        this.y += this.vy;
+        this.alpha -= this.decay;
+      }
+    }
+
+    function createExplosion(x, y, color) {
+      for (let i = 0; i < 30; i++) {
+        particles.push(new Particle(x, y, color));
+      }
+      playBeep(120, 'triangle', 0.5);
+      playBeep(60, 'sawtooth', 0.3);
+    }
+
+    function detectCollision(circle, shipObj) {
+      // Approximate ship collision box using distance
+      const shipTipX = shipObj.x;
+      const shipTipY = shipObj.y - shipObj.height / 2;
+      const shipLeftX = shipObj.x - shipObj.width / 2;
+      const shipLeftY = shipObj.y + shipObj.height / 2;
+      const shipRightX = shipObj.x + shipObj.width / 2;
+      const shipRightY = shipObj.y + shipObj.height / 2;
+
+      // Distance from center of asteroid to these three points
+      const distTip = Math.hypot(circle.x - shipTipX, circle.y - shipTipY);
+      const distLeft = Math.hypot(circle.x - shipLeftX, circle.y - shipLeftY);
+      const distRight = Math.hypot(circle.x - shipRightX, circle.y - shipRightY);
+      const distCenter = Math.hypot(circle.x - shipObj.x, circle.y - shipObj.y);
+
+      // Collides if any point is inside asteroid radius
+      return distTip < circle.radius || distLeft < circle.radius || distRight < circle.radius || distCenter < circle.radius * 0.8;
+    }
+
+    function startGame() {
+      ship = new Ship();
+      asteroids = [];
+      particles = [];
+      score = 0;
+      speedMultiplier = 1;
+      gameActive = true;
+      document.getElementById('score').innerText = '0';
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('gameover-screen').classList.add('hidden');
+      playBeep(440, 'sine', 0.1);
+      setTimeout(() => playBeep(554.37, 'sine', 0.1), 100);
+      setTimeout(() => playBeep(659.25, 'sine', 0.3), 200);
+    }
+
+    function gameOver() {
+      gameActive = false;
+      createExplosion(ship.x, ship.y, '#00f0ff');
+      createExplosion(ship.x, ship.y, '#ff007f');
+      document.getElementById('final-score').innerText = score;
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    // Input listeners
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+    });
+    window.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', startGame);
+
+    // Main Game Loop
+    function loop() {
+      // Clear Screen
+      ctx.fillStyle = '#020205';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Stars
+      ctx.fillStyle = '#ffffff';
+      stars.forEach(star => {
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+        star.y += star.speed;
+        if (star.y > canvas.height) {
+          star.y = 0;
+          star.x = Math.random() * canvas.width;
+        }
+      });
+
+      if (gameActive) {
+        // Update Score and Speed
+        score++;
+        document.getElementById('score').innerText = score;
+        if (score % 300 === 0) {
+          speedMultiplier += 0.15;
+          playBeep(880, 'sine', 0.05);
+        }
+
+        // Update Ship
+        ship.update();
+        ship.draw();
+
+        // Spawn Asteroids
+        spawnTimer++;
+        if (spawnTimer >= Math.max(15, spawnRate - Math.floor(score / 200))) {
+          asteroids.push(new Asteroid());
+          spawnTimer = 0;
+        }
+
+        // Update Asteroids
+        for (let i = asteroids.length - 1; i >= 0; i--) {
+          const a = asteroids[i];
+          a.update();
+          a.draw();
+
+          // Out of screen bounds
+          if (a.y > canvas.height + a.radius) {
+            asteroids.splice(i, 1);
+            continue;
+          }
+
+          // Check Collision
+          if (detectCollision(a, ship)) {
+            gameOver();
+            break;
+          }
+        }
+      }
+
+      // Update Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.update();
+        p.draw();
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
